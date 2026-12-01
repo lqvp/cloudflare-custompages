@@ -977,6 +977,12 @@
           applyTokenFallbacks,
         );
 
+        document.querySelectorAll("[data-reload]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            window.location.reload();
+          });
+        });
+
         var rayElement = document.getElementById("ray-id");
         var copyButton = document.querySelector("[data-copy-ray]");
         var status = document.querySelector("[data-copy-status]");

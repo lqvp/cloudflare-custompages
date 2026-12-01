@@ -877,7 +877,10 @@
               </div>
             </dl>
             <div class="actions">
-              <button class="button" type="button" data-copy-ray>
+              <button class="button" type="button" data-reload>
+                <span data-i18n-ja>再読み込み</span
+                ><span data-i18n-en>Reload</span></button
+              ><button class="button" type="button" data-copy-ray>
                 <span data-i18n-ja>Ray IDをコピー</span
                 ><span data-i18n-en>Copy Ray ID</span></button
               ><a class="button" href="/"
@@ -970,6 +973,12 @@
           applyTokenFallbacks,
         );
 
+        document.querySelectorAll("[data-reload]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            window.location.reload();
+          });
+        });
+
         var rayElement = document.getElementById("ray-id");
         var copyButton = document.querySelector("[data-copy-ray]");
         var status = document.querySelector("[data-copy-status]");
@@ -1028,6 +1037,19 @@
             );
           }
         });
+      })();
+    </script>
+
+    <script>
+      (function () {
+        var timer = window.setTimeout(function () {
+          window.location.reload();
+        }, 30000);
+        function cancelAutoReload() {
+          window.clearTimeout(timer);
+        }
+        document.addEventListener("click", cancelAutoReload, { once: true });
+        document.addEventListener("keydown", cancelAutoReload, { once: true });
       })();
     </script>
   </body>

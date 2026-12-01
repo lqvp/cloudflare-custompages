@@ -604,6 +604,12 @@ SCRIPT = r'''
   applyTokenFallbacks();
   window.addEventListener("error-page-language-change", applyTokenFallbacks);
 
+  document.querySelectorAll("[data-reload]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      window.location.reload();
+    });
+  });
+
   var rayElement = document.getElementById("ray-id");
   var copyButton = document.querySelector("[data-copy-ray]");
   var status = document.querySelector("[data-copy-status]");
@@ -803,8 +809,12 @@ def ray_row():
     return ("Ray ID", "::RAY_ID::", "未取得", "Unavailable", ' id="ray-id"')
 
 
-def actions(copy=True, home=True):
+def actions(copy=True, home=True, reload=False, support=False):
     buttons = []
+    if reload:
+        buttons.append('<button class="button" type="button" data-reload>' + T('再読み込み', 'Reload') + '</button>')
+    if support:
+        buttons.append('<a class="button" href="mailto:support@misskey.vip">' + T('サポートに連絡', 'Contact support') + '</a>')
     if copy:
         buttons.append('<button class="button" type="button" data-copy-ray>' + T('Ray IDをコピー', 'Copy Ray ID') + '</button>')
     if home:
@@ -812,11 +822,27 @@ def actions(copy=True, home=True):
     return '        <div class="actions">' + ''.join(buttons) + '</div>\n        <p class="copy-status" data-copy-status aria-live="polite"></p>' if buttons else ''
 
 
+AUTO_RELOAD_SCRIPT = r"""
+<script>
+(function () {
+  var timer = window.setTimeout(function () {
+    window.location.reload();
+  }, 30000);
+  function cancelAutoReload() {
+    window.clearTimeout(timer);
+  }
+  document.addEventListener("click", cancelAutoReload, { once: true });
+  document.addEventListener("keydown", cancelAutoReload, { once: true });
+})();
+</script>
+"""
+
+
 def make_css(accent):
     return CSS.replace('__ACCENT__', accent).replace('__ACCENT_RGB__', rgb(accent))
 
 
-def write_page(filename, *, title_ja, title_en, vertical_label, status_code, status_label, heading, lead, notice='', slot='', detail_html='', action_html='', icon='alert', accent='#c2617e', include_script=True):
+def write_page(filename, *, title_ja, title_en, vertical_label, status_code, status_label, heading, lead, notice='', slot='', detail_html='', action_html='', icon='alert', accent='#c2617e', include_script=True, extra_script=''):
     html = PAGE.substitute(
         title_ja=title_ja,
         title_en=title_en,
@@ -831,7 +857,7 @@ def write_page(filename, *, title_ja, title_en, vertical_label, status_code, sta
         details=detail_html,
         actions=action_html,
         icon=ICONS[icon],
-        script=SCRIPT if include_script else '',
+        script=(SCRIPT if include_script else '') + extra_script,
     )
     (ROOT / filename).write_text(html, encoding='utf-8')
 
@@ -873,7 +899,7 @@ write_page(
           <div class="cf-content">::CLOUDFLARE_ERROR_1000S_BOX::</div>
         </section>''',
     detail_html=details([(T("IPアドレス", "IP address"), "::CLIENT_IP::", "非公開", "Private", ""), ray_row()]),
-    action_html=actions(),
+    action_html=actions(support=True),
     icon='server',
     accent='#c2617e',
 )
@@ -893,9 +919,10 @@ write_page(
           <div class="cf-content">::CLOUDFLARE_ERROR_500S_BOX::</div>
         </section>''',
     detail_html=details([(T("IPアドレス", "IP address"), "::CLIENT_IP::", "非公開", "Private", ""), ray_row()]),
-    action_html=actions(),
+    action_html=actions(reload=True),
     icon='wrench',
     accent='#817487',
+    extra_script=AUTO_RELOAD_SCRIPT,
 )
 
 write_page(
