@@ -895,11 +895,15 @@
           return text[currentLang()] || text.en;
         }
 
+        function isUnreplacedToken(value) {
+          return /^::[A-Z][A-Z0-9_]*::$/.test(value.trim());
+        }
+
         document
           .querySelectorAll(".widget-shell, .cf-content")
           .forEach(function (element) {
             var value = element.textContent.trim();
-            if (value.slice(0, 2) === "::" && value.slice(-2) === "::") {
+            if (isUnreplacedToken(value)) {
               var isDiagnostic = element.classList.contains("cf-content");
               element.innerHTML =
                 '<div class="widget-placeholder">' +
@@ -918,7 +922,7 @@
             .querySelectorAll("[data-token-value]")
             .forEach(function (element) {
               var hasRawToken =
-                element.textContent && element.textContent.indexOf("::") !== -1;
+                element.textContent && isUnreplacedToken(element.textContent);
               if (
                 hasRawToken ||
                 element.getAttribute("data-token-fallback") === "true"

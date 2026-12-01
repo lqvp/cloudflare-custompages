@@ -569,9 +569,13 @@ SCRIPT = r'''
     return text[currentLang()] || text.en;
   }
 
+  function isUnreplacedToken(value) {
+    return /^::[A-Z][A-Z0-9_]*::$/.test(value.trim());
+  }
+
   document.querySelectorAll(".widget-shell, .cf-content").forEach(function (element) {
     var value = element.textContent.trim();
-    if (value.slice(0, 2) === "::" && value.slice(-2) === "::") {
+    if (isUnreplacedToken(value)) {
       var isDiagnostic = element.classList.contains("cf-content");
       element.innerHTML = '<div class="widget-placeholder">' +
         '<span data-i18n-ja>' + (isDiagnostic ? text.ja.diagnostic : text.ja.widget) + '</span>' +
@@ -582,7 +586,7 @@ SCRIPT = r'''
 
   function applyTokenFallbacks() {
     document.querySelectorAll("[data-token-value]").forEach(function (element) {
-      var hasRawToken = element.textContent && element.textContent.indexOf("::") !== -1;
+      var hasRawToken = element.textContent && isUnreplacedToken(element.textContent);
       if (hasRawToken || element.getAttribute("data-token-fallback") === "true") {
         element.textContent = element.getAttribute("data-fallback-" + currentLang()) || element.getAttribute("data-fallback-en") || "Unavailable";
         element.setAttribute("data-token-fallback", "true");
