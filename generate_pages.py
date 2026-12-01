@@ -429,9 +429,11 @@ h1 {
 @media (hover: hover) {
   .button:hover::before { transform: translateX(0); }
 }
-.button:focus-visible,
+.button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
 a:focus-visible {
-  outline: 2px solid var(--fg-strong);
   outline: 2px solid var(--accent-ink);
   outline-offset: 3px;
 }
