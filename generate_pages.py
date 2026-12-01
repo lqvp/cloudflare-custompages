@@ -824,27 +824,11 @@ def actions(copy=True, home=True, reload=False, support=False):
     return '        <div class="actions">' + ''.join(buttons) + '</div>\n        <p class="copy-status" data-copy-status aria-live="polite"></p>' if buttons else ''
 
 
-AUTO_RELOAD_SCRIPT = r"""
-<script>
-(function () {
-  var timer = window.setTimeout(function () {
-    window.location.reload();
-  }, 30000);
-  function cancelAutoReload() {
-    window.clearTimeout(timer);
-  }
-  document.addEventListener("click", cancelAutoReload, { once: true });
-  document.addEventListener("keydown", cancelAutoReload, { once: true });
-})();
-</script>
-"""
-
-
 def make_css(accent):
     return CSS.replace('__ACCENT__', accent).replace('__ACCENT_RGB__', rgb(accent))
 
 
-def write_page(filename, *, title_ja, title_en, vertical_label, status_code, status_label, heading, lead, notice='', slot='', detail_html='', action_html='', icon='alert', accent='#c2617e', include_script=True, extra_script=''):
+def write_page(filename, *, title_ja, title_en, vertical_label, status_code, status_label, heading, lead, notice='', slot='', detail_html='', action_html='', icon='alert', accent='#c2617e', include_script=True):
     html = PAGE.substitute(
         title_ja=title_ja,
         title_en=title_en,
@@ -859,7 +843,7 @@ def write_page(filename, *, title_ja, title_en, vertical_label, status_code, sta
         details=detail_html,
         actions=action_html,
         icon=ICONS[icon],
-        script=(SCRIPT if include_script else '') + extra_script,
+        script=SCRIPT if include_script else '',
     )
     (ROOT / filename).write_text(html, encoding='utf-8')
 
@@ -924,7 +908,6 @@ write_page(
     action_html=actions(reload=True),
     icon='wrench',
     accent='#817487',
-    extra_script=AUTO_RELOAD_SCRIPT,
 )
 
 write_page(

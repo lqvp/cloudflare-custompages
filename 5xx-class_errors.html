@@ -1041,18 +1041,5 @@
         });
       })();
     </script>
-
-    <script>
-      (function () {
-        var timer = window.setTimeout(function () {
-          window.location.reload();
-        }, 30000);
-        function cancelAutoReload() {
-          window.clearTimeout(timer);
-        }
-        document.addEventListener("click", cancelAutoReload, { once: true });
-        document.addEventListener("keydown", cancelAutoReload, { once: true });
-      })();
-    </script>
   </body>
 </html>
