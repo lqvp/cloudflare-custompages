@@ -1230,7 +1230,14 @@ function generateMaintenanceHTML(config) {
           });
         }
 
+        function isValidDate(isoString) {
+          return !Number.isNaN(new Date(isoString).getTime());
+        }
+
         function formatDateTime(isoString) {
+          if (!isValidDate(isoString)) {
+            return currentLang() === 'ja' ? '未設定' : 'Unavailable';
+          }
           return formatter.format(new Date(isoString));
         }
 
