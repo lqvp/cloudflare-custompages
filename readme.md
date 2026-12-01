@@ -23,7 +23,7 @@ Cloudflare Custom Errors 用のカスタムエラーページ集です。すべ�
 - Challenge page を新規に作る場合は `::CF_WIDGET_BOX::` を body 内に 1 回だけ置く必要があります。
 - 1000/500 class error pages では、それぞれ対応する Cloudflare error box token が必要です。
 - `::CLIENT_IP::` / `::RAY_ID::` / `::GEO::` は Cloudflare が実値へ置き換えます。ローカル preview では fallback 表示になります。
-- ページ本文は `navigator.language` を参照して日本語 / 英語を自動表示します。Cloudflare Challenges も同じ仕組みで表示言語を選ぶため、カスタム文言とウィジェットの言語が揃います。
+- ページ本文は `navigator.language` を参照して日本語 / 英語を自動表示します。Cloudflare Challenges も同じ仕組みで表示言語を選ぶため、カスタム文言とウィジェットの言語が揃います。右上の `JA` / `EN` ボタンで手動切替もでき、選択は `localStorage` に保持されます。
 - Error Pages は `500` / `501` / `503` / `505` には適用されません。これらの status code をカスタマイズする場合は Custom Error Rules を使います。
 
 ## Develop

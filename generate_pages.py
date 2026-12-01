@@ -49,6 +49,41 @@ a { color: inherit; }
 button { font: inherit; }
 ::selection { background: rgba(var(--accent-rgb), 0.28); }
 
+.language-switcher {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 8;
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgba(var(--accent-rgb), 0.32);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  background: rgba(255, 255, 255, 0.72);
+}
+.language-switcher button {
+  min-width: 38px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.language-switcher button + button { border-left: 1px solid rgba(var(--accent-rgb), 0.22); }
+html[data-lang="ja"] [data-lang-choice="ja"],
+html[data-lang="en"] [data-lang-choice="en"] {
+  background: var(--accent-ink);
+  color: white;
+}
+.language-switcher button:focus-visible {
+  outline: 2px solid var(--fg-strong);
+  outline-offset: -2px;
+}
+
 .skip-link {
   position: absolute;
   left: -10000px;
@@ -509,29 +544,54 @@ html[data-lang="en"] [data-i18n-ja] { display: none !important; }
 SCRIPT = r'''
 <script>
 (function () {
-  var lang = document.documentElement.lang === "ja" ? "ja" : "en";
   var text = {
-    widget: lang === "ja" ? "Cloudflare の確認ウィジェットがここに表示されます" : "The Cloudflare verification widget appears here.",
-    diagnostic: lang === "ja" ? "Cloudflare の診断情報がここに表示されます" : "Cloudflare diagnostic information appears here.",
-    noRay: lang === "ja" ? "Ray ID を取得できませんでした" : "Ray ID is unavailable.",
-    copied: lang === "ja" ? "Ray ID をコピーしました" : "Ray ID copied.",
-    copyFailed: lang === "ja" ? "コピーに失敗しました" : "Copy failed."
+    ja: {
+      widget: "Cloudflare の確認ウィジェットがここに表示されます",
+      diagnostic: "Cloudflare の診断情報がここに表示されます",
+      noRay: "Ray ID を取得できませんでした",
+      copied: "Ray ID をコピーしました",
+      copyFailed: "コピーに失敗しました"
+    },
+    en: {
+      widget: "The Cloudflare verification widget appears here.",
+      diagnostic: "Cloudflare diagnostic information appears here.",
+      noRay: "Ray ID is unavailable.",
+      copied: "Ray ID copied.",
+      copyFailed: "Copy failed."
+    }
   };
+
+  function currentLang() {
+    return document.documentElement.lang === "ja" ? "ja" : "en";
+  }
+
+  function strings() {
+    return text[currentLang()] || text.en;
+  }
 
   document.querySelectorAll(".widget-shell, .cf-content").forEach(function (element) {
     var value = element.textContent.trim();
     if (value.slice(0, 2) === "::" && value.slice(-2) === "::") {
-      var message = element.classList.contains("cf-content") ? text.diagnostic : text.widget;
-      element.innerHTML = '<div class="widget-placeholder">' + message + '</div>';
+      var isDiagnostic = element.classList.contains("cf-content");
+      element.innerHTML = '<div class="widget-placeholder">' +
+        '<span data-i18n-ja>' + (isDiagnostic ? text.ja.diagnostic : text.ja.widget) + '</span>' +
+        '<span data-i18n-en>' + (isDiagnostic ? text.en.diagnostic : text.en.widget) + '</span>' +
+        '</div>';
     }
   });
 
-  document.querySelectorAll("[data-token-value]").forEach(function (element) {
-    if (!element.textContent || element.textContent.indexOf("::") !== -1) {
-      element.textContent = element.getAttribute("data-fallback-" + lang) || element.getAttribute("data-fallback-en") || "Unavailable";
-      element.setAttribute("data-token-fallback", "true");
-    }
-  });
+  function applyTokenFallbacks() {
+    document.querySelectorAll("[data-token-value]").forEach(function (element) {
+      var hasRawToken = element.textContent && element.textContent.indexOf("::") !== -1;
+      if (hasRawToken || element.getAttribute("data-token-fallback") === "true") {
+        element.textContent = element.getAttribute("data-fallback-" + currentLang()) || element.getAttribute("data-fallback-en") || "Unavailable";
+        element.setAttribute("data-token-fallback", "true");
+      }
+    });
+  }
+
+  applyTokenFallbacks();
+  window.addEventListener("error-page-language-change", applyTokenFallbacks);
 
   var rayElement = document.getElementById("ray-id");
   var copyButton = document.querySelector("[data-copy-ray]");
@@ -565,23 +625,25 @@ SCRIPT = r'''
   }
 
   copyButton.addEventListener("click", function () {
+    var localized = strings();
     var rayId = rayElement.textContent.trim();
     if (!rayId || rayElement.getAttribute("data-token-fallback") === "true") {
-      writeStatus(text.noRay);
+      writeStatus(localized.noRay);
       return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(rayId).then(
-        function () { writeStatus(text.copied); },
-        function () { writeStatus(fallbackCopy(rayId) ? text.copied : text.copyFailed); }
+        function () { writeStatus(localized.copied); },
+        function () { writeStatus(fallbackCopy(rayId) ? localized.copied : localized.copyFailed); }
       );
     } else {
-      writeStatus(fallbackCopy(rayId) ? text.copied : text.copyFailed);
+      writeStatus(fallbackCopy(rayId) ? localized.copied : localized.copyFailed);
     }
   });
 })();
 </script>
 '''
+
 
 
 PAGE = Template(r'''<!doctype html>
@@ -594,12 +656,54 @@ PAGE = Template(r'''<!doctype html>
     <title>$title_ja</title>
     <script>
       (function () {
-        var lang = (navigator.language || "en").toLowerCase().slice(0, 2) === "ja" ? "ja" : "en";
+        var storageKey = "cf-custom-error-lang";
         var root = document.documentElement;
-        root.lang = lang;
-        root.setAttribute("data-lang", lang);
-        var title = root.getAttribute("data-title-" + lang);
-        if (title) document.title = title;
+
+        function browserLanguage() {
+          return (navigator.language || "en").toLowerCase().slice(0, 2) === "ja" ? "ja" : "en";
+        }
+
+        function storedLanguage() {
+          try {
+            var value = window.localStorage.getItem(storageKey);
+            return value === "ja" || value === "en" ? value : null;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        function applyLanguage(lang, persist) {
+          root.lang = lang;
+          root.setAttribute("data-lang", lang);
+          var title = root.getAttribute("data-title-" + lang);
+          if (title) document.title = title;
+          document.querySelectorAll("[data-lang-choice]").forEach(function (button) {
+            button.setAttribute("aria-pressed", button.getAttribute("data-lang-choice") === lang ? "true" : "false");
+          });
+          if (persist) {
+            try {
+              window.localStorage.setItem(storageKey, lang);
+            } catch (error) {}
+          }
+          window.dispatchEvent(new CustomEvent("error-page-language-change", { detail: { lang: lang } }));
+        }
+
+        window.setErrorPageLanguage = function (lang, persist) {
+          if (lang !== "ja" && lang !== "en") return;
+          applyLanguage(lang, persist !== false);
+        };
+
+        document.addEventListener("click", function (event) {
+          var target = event.target;
+          var button = target && target.closest ? target.closest("[data-lang-choice]") : null;
+          if (!button) return;
+          window.setErrorPageLanguage(button.getAttribute("data-lang-choice"), true);
+        });
+        document.addEventListener("DOMContentLoaded", function () {
+          applyLanguage(root.lang === "ja" ? "ja" : "en", false);
+        });
+
+        applyLanguage(storedLanguage() || browserLanguage(), false);
       })();
     </script>
     <style>$css</style>
@@ -626,6 +730,10 @@ PAGE = Template(r'''<!doctype html>
         <span class="card-dot card-dot--tr" aria-hidden="true"></span>
         <span class="card-dot card-dot--bl" aria-hidden="true"></span>
         <div class="card-body">
+          <div class="language-switcher" role="group" aria-label="Language / 言語">
+            <button type="button" data-lang-choice="ja" aria-pressed="false">JA</button>
+            <button type="button" data-lang-choice="en" aria-pressed="false">EN</button>
+          </div>
           <div class="card-content">
             <p class="status-line"><span class="status-code">$status_code</span> $status_label</p>
             <div class="icon-wrap" aria-hidden="true">$icon</div>
@@ -993,12 +1101,54 @@ function generateMaintenanceHTML(config) {
     <title>メンテナンス中 | ${serviceName}</title>
     <script>
       (function () {
-        var lang = (navigator.language || "en").toLowerCase().slice(0, 2) === "ja" ? "ja" : "en";
+        var storageKey = "cf-custom-error-lang";
         var root = document.documentElement;
-        root.lang = lang;
-        root.setAttribute("data-lang", lang);
-        var title = root.getAttribute("data-title-" + lang);
-        if (title) document.title = title;
+
+        function browserLanguage() {
+          return (navigator.language || "en").toLowerCase().slice(0, 2) === "ja" ? "ja" : "en";
+        }
+
+        function storedLanguage() {
+          try {
+            var value = window.localStorage.getItem(storageKey);
+            return value === "ja" || value === "en" ? value : null;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        function applyLanguage(lang, persist) {
+          root.lang = lang;
+          root.setAttribute("data-lang", lang);
+          var title = root.getAttribute("data-title-" + lang);
+          if (title) document.title = title;
+          document.querySelectorAll("[data-lang-choice]").forEach(function (button) {
+            button.setAttribute("aria-pressed", button.getAttribute("data-lang-choice") === lang ? "true" : "false");
+          });
+          if (persist) {
+            try {
+              window.localStorage.setItem(storageKey, lang);
+            } catch (error) {}
+          }
+          window.dispatchEvent(new CustomEvent("error-page-language-change", { detail: { lang: lang } }));
+        }
+
+        window.setErrorPageLanguage = function (lang, persist) {
+          if (lang !== "ja" && lang !== "en") return;
+          applyLanguage(lang, persist !== false);
+        };
+
+        document.addEventListener("click", function (event) {
+          var target = event.target;
+          var button = target && target.closest ? target.closest("[data-lang-choice]") : null;
+          if (!button) return;
+          window.setErrorPageLanguage(button.getAttribute("data-lang-choice"), true);
+        });
+        document.addEventListener("DOMContentLoaded", function () {
+          applyLanguage(root.lang === "ja" ? "ja" : "en", false);
+        });
+
+        applyLanguage(storedLanguage() || browserLanguage(), false);
       })();
     </script>
     ${autoRefreshTag}
@@ -1026,6 +1176,10 @@ function generateMaintenanceHTML(config) {
         <span class="card-dot card-dot--tr" aria-hidden="true"></span>
         <span class="card-dot card-dot--bl" aria-hidden="true"></span>
         <div class="card-body">
+          <div class="language-switcher" role="group" aria-label="Language / 言語">
+            <button type="button" data-lang-choice="ja" aria-pressed="false">JA</button>
+            <button type="button" data-lang-choice="en" aria-pressed="false">EN</button>
+          </div>
           <div class="card-content">
             <p class="status-line"><span class="status-code">503</span> Scheduled maintenance</p>
             <div class="icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg></div>
@@ -1054,23 +1208,38 @@ function generateMaintenanceHTML(config) {
       (function () {
         var startTimeISO = '${startTimeISO}';
         var endTimeISO = '${endTimeISO}';
-        var lang = document.documentElement.lang === 'ja' ? 'ja' : 'en';
-        var formatter = new Intl.DateTimeFormat(lang === 'ja' ? 'ja-JP' : 'en-US', {
-          timeZone: 'Asia/Tokyo',
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        });
+        function currentLang() {
+          return document.documentElement.lang === 'ja' ? 'ja' : 'en';
+        }
+
+        var formatter;
+        function createFormatter() {
+          formatter = new Intl.DateTimeFormat(currentLang() === 'ja' ? 'ja-JP' : 'en-US', {
+            timeZone: 'Asia/Tokyo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          });
+        }
 
         function formatDateTime(isoString) {
           return formatter.format(new Date(isoString));
         }
 
-        document.getElementById('start-time').textContent = formatDateTime(startTimeISO);
-        document.getElementById('end-time').textContent = formatDateTime(endTimeISO);
+        function renderDates() {
+          document.getElementById('start-time').textContent = formatDateTime(startTimeISO);
+          document.getElementById('end-time').textContent = formatDateTime(endTimeISO);
+        }
+
+        createFormatter();
+        renderDates();
+        window.addEventListener('error-page-language-change', function () {
+          createFormatter();
+          renderDates();
+        });
 
         var countDownDate = new Date(endTimeISO).getTime();
         var countdownContainer = document.getElementById('countdown-container');
@@ -1087,7 +1256,7 @@ function generateMaintenanceHTML(config) {
           var distance = countDownDate - Date.now();
           if (distance < 0) {
             window.clearInterval(timer);
-            countdownContainer.innerHTML = '<p class="resume-message">' + (lang === 'ja' ? 'サービスを再開しました。ページを再読み込みしてください。' : 'Service has resumed. Please reload this page.') + '</p>';
+            countdownContainer.innerHTML = '<p class="resume-message"><span data-i18n-ja>サービスを再開しました。ページを再読み込みしてください。</span><span data-i18n-en>Service has resumed. Please reload this page.</span></p>';
             return;
           }
           setValue('days', Math.floor(distance / 86400000));
