@@ -1,5 +1,10 @@
 <!doctype html>
-<html lang="ja">
+<html
+  lang="ja"
+  data-lang="ja"
+  data-title-ja="アクセスがブロックされました"
+  data-title-en="Access blocked"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,6 +14,19 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23f57aa5' d='M32 6 58 32 32 58 6 32z'/%3E%3C/svg%3E"
     />
     <title>アクセスがブロックされました</title>
+    <script>
+      (function () {
+        var lang =
+          (navigator.language || "en").toLowerCase().slice(0, 2) === "ja"
+            ? "ja"
+            : "en";
+        var root = document.documentElement;
+        root.lang = lang;
+        root.setAttribute("data-lang", lang);
+        var title = root.getAttribute("data-title-" + lang);
+        if (title) document.title = title;
+      })();
+    </script>
     <style>
       :root {
         --surface: #f5f3f3;
@@ -591,6 +609,11 @@
         }
       }
 
+      html[data-lang="ja"] [data-i18n-en],
+      html[data-lang="en"] [data-i18n-ja] {
+        display: none !important;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -612,7 +635,10 @@
     </style>
   </head>
   <body>
-    <a class="skip-link" href="#main">メインコンテンツへスキップ</a>
+    <a class="skip-link" href="#main"
+      ><span data-i18n-ja>メインコンテンツへスキップ</span
+      ><span data-i18n-en>Skip to main content</span></a
+    >
     <div class="ambient" aria-hidden="true">
       <div class="gear-ring"></div>
       <div class="gear-ring gear-ring--small"></div>
@@ -669,31 +695,62 @@
                 <path d="m9 12 2 2 4-4" />
               </svg>
             </div>
-            <h1 id="page-title">リクエストが<br />ブロックされました</h1>
+            <h1 id="page-title">
+              <span data-i18n-ja>リクエストが<br />ブロックされました</span
+              ><span data-i18n-en>This request<br />was blocked</span>
+            </h1>
             <p class="lead">
-              セキュリティルールにより、このリクエストはブロックされました。通常の操作でもまれに発生することがあります。
+              <span data-i18n-ja
+                >セキュリティルールにより、このリクエストはブロックされました。通常の操作でもまれに発生することがあります。</span
+              ><span data-i18n-en
+                >This request was blocked by a security rule. It can
+                occasionally happen during normal use.</span
+              >
             </p>
             <p class="notice">
-              ブロックされる操作を繰り返さず、必要な場合はRay
-              IDを添えてサイト運営者へお問い合わせください。
+              <span data-i18n-ja
+                >ブロックされる操作を繰り返さず、必要な場合はRay
+                IDを添えてサイト運営者へお問い合わせください。</span
+              ><span data-i18n-en
+                >Do not repeat the blocked action. If needed, contact the site
+                operator and include the Ray ID.</span
+              >
             </p>
 
             <dl class="details">
               <div class="detail-row">
-                <dt>IP address</dt>
-                <dd data-token-value data-fallback="非公開">::CLIENT_IP::</dd>
+                <dt>
+                  <span data-i18n-ja>IPアドレス</span
+                  ><span data-i18n-en>IP address</span>
+                </dt>
+                <dd
+                  data-token-value
+                  data-fallback-ja="非公開"
+                  data-fallback-en="Private"
+                >
+                  ::CLIENT_IP::
+                </dd>
               </div>
               <div class="detail-row">
                 <dt>Ray ID</dt>
-                <dd id="ray-id" data-token-value data-fallback="未取得">
+                <dd
+                  id="ray-id"
+                  data-token-value
+                  data-fallback-ja="未取得"
+                  data-fallback-en="Unavailable"
+                >
                   ::RAY_ID::
                 </dd>
               </div>
             </dl>
             <div class="actions">
               <button class="button" type="button" data-copy-ray>
-                Ray IDをコピー</button
-              ><a class="button" href="/">トップへ戻る</a>
+                <span data-i18n-ja>Ray IDをコピー</span
+                ><span data-i18n-en>Copy Ray ID</span></button
+              ><a class="button" href="/"
+                ><span data-i18n-ja>トップへ戻る</span
+                ><span data-i18n-en>Back to home</span></a
+              >
             </div>
             <p class="copy-status" data-copy-status aria-live="polite"></p>
             <footer class="footer">
@@ -708,14 +765,32 @@
 
     <script>
       (function () {
+        var lang = document.documentElement.lang === "ja" ? "ja" : "en";
+        var text = {
+          widget:
+            lang === "ja"
+              ? "Cloudflare の確認ウィジェットがここに表示されます"
+              : "The Cloudflare verification widget appears here.",
+          diagnostic:
+            lang === "ja"
+              ? "Cloudflare の診断情報がここに表示されます"
+              : "Cloudflare diagnostic information appears here.",
+          noRay:
+            lang === "ja"
+              ? "Ray ID を取得できませんでした"
+              : "Ray ID is unavailable.",
+          copied: lang === "ja" ? "Ray ID をコピーしました" : "Ray ID copied.",
+          copyFailed: lang === "ja" ? "コピーに失敗しました" : "Copy failed.",
+        };
+
         document
           .querySelectorAll(".widget-shell, .cf-content")
           .forEach(function (element) {
-            var text = element.textContent.trim();
-            if (text.slice(0, 2) === "::" && text.slice(-2) === "::") {
+            var value = element.textContent.trim();
+            if (value.slice(0, 2) === "::" && value.slice(-2) === "::") {
               var message = element.classList.contains("cf-content")
-                ? "Cloudflare の診断情報がここに表示されます"
-                : "Cloudflare の確認ウィジェットがここに表示されます";
+                ? text.diagnostic
+                : text.widget;
               element.innerHTML =
                 '<div class="widget-placeholder">' + message + "</div>";
             }
@@ -729,7 +804,10 @@
               element.textContent.indexOf("::") !== -1
             ) {
               element.textContent =
-                element.getAttribute("data-fallback") || "未取得";
+                element.getAttribute("data-fallback-" + lang) ||
+                element.getAttribute("data-fallback-en") ||
+                "Unavailable";
+              element.setAttribute("data-token-fallback", "true");
             }
           });
 
@@ -738,17 +816,17 @@
         var status = document.querySelector("[data-copy-status]");
         if (!rayElement || !copyButton) return;
 
-        function writeStatus(text) {
+        function writeStatus(message) {
           if (!status) return;
-          status.textContent = text;
+          status.textContent = message;
           window.setTimeout(function () {
             status.textContent = "";
           }, 2400);
         }
 
-        function fallbackCopy(text) {
+        function fallbackCopy(value) {
           var textarea = document.createElement("textarea");
-          textarea.value = text;
+          textarea.value = value;
           textarea.setAttribute("readonly", "");
           textarea.style.position = "fixed";
           textarea.style.opacity = "0";
@@ -766,29 +844,26 @@
 
         copyButton.addEventListener("click", function () {
           var rayId = rayElement.textContent.trim();
-          if (!rayId || rayId === "未取得") {
-            writeStatus("Ray ID を取得できませんでした");
+          if (
+            !rayId ||
+            rayElement.getAttribute("data-token-fallback") === "true"
+          ) {
+            writeStatus(text.noRay);
             return;
           }
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(rayId).then(
               function () {
-                writeStatus("Ray ID をコピーしました");
+                writeStatus(text.copied);
               },
               function () {
                 writeStatus(
-                  fallbackCopy(rayId)
-                    ? "Ray ID をコピーしました"
-                    : "コピーに失敗しました",
+                  fallbackCopy(rayId) ? text.copied : text.copyFailed,
                 );
               },
             );
           } else {
-            writeStatus(
-              fallbackCopy(rayId)
-                ? "Ray ID をコピーしました"
-                : "コピーに失敗しました",
-            );
+            writeStatus(fallbackCopy(rayId) ? text.copied : text.copyFailed);
           }
         });
       })();

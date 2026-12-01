@@ -490,6 +490,9 @@ a:focus-visible {
   .card-label { display: none; }
 }
 
+html[data-lang="ja"] [data-i18n-en],
+html[data-lang="en"] [data-i18n-ja] { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -506,19 +509,27 @@ a:focus-visible {
 SCRIPT = r'''
 <script>
 (function () {
+  var lang = document.documentElement.lang === "ja" ? "ja" : "en";
+  var text = {
+    widget: lang === "ja" ? "Cloudflare の確認ウィジェットがここに表示されます" : "The Cloudflare verification widget appears here.",
+    diagnostic: lang === "ja" ? "Cloudflare の診断情報がここに表示されます" : "Cloudflare diagnostic information appears here.",
+    noRay: lang === "ja" ? "Ray ID を取得できませんでした" : "Ray ID is unavailable.",
+    copied: lang === "ja" ? "Ray ID をコピーしました" : "Ray ID copied.",
+    copyFailed: lang === "ja" ? "コピーに失敗しました" : "Copy failed."
+  };
+
   document.querySelectorAll(".widget-shell, .cf-content").forEach(function (element) {
-    var text = element.textContent.trim();
-    if (text.slice(0, 2) === "::" && text.slice(-2) === "::") {
-      var message = element.classList.contains("cf-content")
-        ? "Cloudflare の診断情報がここに表示されます"
-        : "Cloudflare の確認ウィジェットがここに表示されます";
+    var value = element.textContent.trim();
+    if (value.slice(0, 2) === "::" && value.slice(-2) === "::") {
+      var message = element.classList.contains("cf-content") ? text.diagnostic : text.widget;
       element.innerHTML = '<div class="widget-placeholder">' + message + '</div>';
     }
   });
 
   document.querySelectorAll("[data-token-value]").forEach(function (element) {
     if (!element.textContent || element.textContent.indexOf("::") !== -1) {
-      element.textContent = element.getAttribute("data-fallback") || "未取得";
+      element.textContent = element.getAttribute("data-fallback-" + lang) || element.getAttribute("data-fallback-en") || "Unavailable";
+      element.setAttribute("data-token-fallback", "true");
     }
   });
 
@@ -527,17 +538,17 @@ SCRIPT = r'''
   var status = document.querySelector("[data-copy-status]");
   if (!rayElement || !copyButton) return;
 
-  function writeStatus(text) {
+  function writeStatus(message) {
     if (!status) return;
-    status.textContent = text;
+    status.textContent = message;
     window.setTimeout(function () {
       status.textContent = "";
     }, 2400);
   }
 
-  function fallbackCopy(text) {
+  function fallbackCopy(value) {
     var textarea = document.createElement("textarea");
-    textarea.value = text;
+    textarea.value = value;
     textarea.setAttribute("readonly", "");
     textarea.style.position = "fixed";
     textarea.style.opacity = "0";
@@ -555,35 +566,46 @@ SCRIPT = r'''
 
   copyButton.addEventListener("click", function () {
     var rayId = rayElement.textContent.trim();
-    if (!rayId || rayId === "未取得") {
-      writeStatus("Ray ID を取得できませんでした");
+    if (!rayId || rayElement.getAttribute("data-token-fallback") === "true") {
+      writeStatus(text.noRay);
       return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(rayId).then(
-        function () { writeStatus("Ray ID をコピーしました"); },
-        function () { writeStatus(fallbackCopy(rayId) ? "Ray ID をコピーしました" : "コピーに失敗しました"); }
+        function () { writeStatus(text.copied); },
+        function () { writeStatus(fallbackCopy(rayId) ? text.copied : text.copyFailed); }
       );
     } else {
-      writeStatus(fallbackCopy(rayId) ? "Ray ID をコピーしました" : "コピーに失敗しました");
+      writeStatus(fallbackCopy(rayId) ? text.copied : text.copyFailed);
     }
   });
 })();
 </script>
 '''
 
+
 PAGE = Template(r'''<!doctype html>
-<html lang="ja">
+<html lang="ja" data-lang="ja" data-title-ja="$title_ja" data-title-en="$title_en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23f57aa5' d='M32 6 58 32 32 58 6 32z'/%3E%3C/svg%3E" />
-    <title>$title_text</title>
+    <title>$title_ja</title>
+    <script>
+      (function () {
+        var lang = (navigator.language || "en").toLowerCase().slice(0, 2) === "ja" ? "ja" : "en";
+        var root = document.documentElement;
+        root.lang = lang;
+        root.setAttribute("data-lang", lang);
+        var title = root.getAttribute("data-title-" + lang);
+        if (title) document.title = title;
+      })();
+    </script>
     <style>$css</style>
   </head>
   <body>
-    <a class="skip-link" href="#main">メインコンテンツへスキップ</a>
+    <a class="skip-link" href="#main"><span data-i18n-ja>メインコンテンツへスキップ</span><span data-i18n-en>Skip to main content</span></a>
     <div class="ambient" aria-hidden="true">
       <div class="gear-ring"></div>
       <div class="gear-ring gear-ring--small"></div>
@@ -640,28 +662,34 @@ def rgb(hex_color):
     return f"{int(h[0:2], 16)}, {int(h[2:4], 16)}, {int(h[4:6], 16)}"
 
 
+def T(ja, en):
+    if ja == en:
+        return ja
+    return f'<span data-i18n-ja>{ja}</span><span data-i18n-en>{en}</span>'
+
+
 def details(rows):
     body = ''.join(
         f'''        <div class="detail-row">
           <dt>{label}</dt>
-          <dd{id_attr} data-token-value data-fallback="{fallback}">{token}</dd>
+          <dd{id_attr} data-token-value data-fallback-ja="{fallback_ja}" data-fallback-en="{fallback_en}">{token}</dd>
         </div>\n'''
-        for label, token, fallback, id_attr in rows
+        for label, token, fallback_ja, fallback_en, id_attr in rows
     )
     return f'''        <dl class="details">
 {body}        </dl>'''
 
 
 def ray_row():
-    return ("Ray ID", "::RAY_ID::", "未取得", ' id="ray-id"')
+    return ("Ray ID", "::RAY_ID::", "未取得", "Unavailable", ' id="ray-id"')
 
 
 def actions(copy=True, home=True):
     buttons = []
     if copy:
-        buttons.append('<button class="button" type="button" data-copy-ray>Ray IDをコピー</button>')
+        buttons.append('<button class="button" type="button" data-copy-ray>' + T('Ray IDをコピー', 'Copy Ray ID') + '</button>')
     if home:
-        buttons.append('<a class="button" href="/">トップへ戻る</a>')
+        buttons.append('<a class="button" href="/">' + T('トップへ戻る', 'Back to home') + '</a>')
     return '        <div class="actions">' + ''.join(buttons) + '</div>\n        <p class="copy-status" data-copy-status aria-live="polite"></p>' if buttons else ''
 
 
@@ -669,9 +697,10 @@ def make_css(accent):
     return CSS.replace('__ACCENT__', accent).replace('__ACCENT_RGB__', rgb(accent))
 
 
-def write_page(filename, *, title_text, vertical_label, status_code, status_label, heading, lead, notice='', slot='', detail_html='', action_html='', icon='alert', accent='#c2617e', include_script=True):
+def write_page(filename, *, title_ja, title_en, vertical_label, status_code, status_label, heading, lead, notice='', slot='', detail_html='', action_html='', icon='alert', accent='#c2617e', include_script=True):
     html = PAGE.substitute(
-        title_text=title_text,
+        title_ja=title_ja,
+        title_en=title_en,
         css=make_css(accent),
         vertical_label=vertical_label,
         status_code=status_code,
@@ -689,20 +718,21 @@ def write_page(filename, *, title_text, vertical_label, status_code, status_labe
 
 
 ip_geo_ray = [
-    ("IP address", "::CLIENT_IP::", "非公開", ""),
-    ("Location", "::GEO::", "非公開", ""),
+    (T("IPアドレス", "IP address"), "::CLIENT_IP::", "非公開", "Private", ""),
+    (T("地域", "Location"), "::GEO::", "非公開", "Private", ""),
     ray_row(),
 ]
 
 write_page(
     'example.html',
-    title_text='サンプルページ | misskey.vip',
+    title_ja='サンプルページ | misskey.vip',
+    title_en='Sample page | misskey.vip',
     vertical_label='TEMPLATE / CUSTOM ERROR',
     status_code='TEMPLATE',
     status_label='Custom error base',
-    heading='状況をやさしく伝える',
-    lead='これは共通デザインのサンプルページです。エラーの種類に応じて、説明文・診断情報・Cloudflareウィジェットをこの枠組みに配置します。',
-    notice='印刷物のような面取りとトンボ、控えめな環境モーションを共通言語にしています。',
+    heading=T('状況をやさしく伝える', 'A clearer status page'),
+    lead=T('これは共通デザインのサンプルページです。エラーの種類に応じて、説明文・診断情報・Cloudflareウィジェットをこの枠組みに配置します。', 'This is a sample of the shared design. Explanations, diagnostic details, and the Cloudflare widget are placed in this frame according to the error type.'),
+    notice=T('印刷物のような面取りとトンボ、控えめな環境モーションを共通言語にしています。', 'The shared visual language uses print-like clipped corners, crop marks, and subtle ambient motion.'),
     detail_html=details(ip_geo_ray),
     action_html=actions(),
     icon='spark',
@@ -711,18 +741,19 @@ write_page(
 
 write_page(
     '1xxx-class-errors.html',
-    title_text='リクエストを完了できません - 1XXX Status',
+    title_ja='リクエストを完了できません - 1XXX Status',
+    title_en='Unable to complete the request - 1XXX Status',
     vertical_label='1000 CLASS / NETWORK ERROR',
     status_code='1XXX',
     status_label='Cloudflare network error',
-    heading='リクエストを<br />完了できません',
-    lead='Cloudflareのネットワーク内で、ドメイン設定・セキュリティ設定・オリジン接続に関する問題が発生しました。時間をおいて再度お試しください。',
-    notice='この状態が続く場合は、Ray IDを添えてサイト運営者へお問い合わせください。',
+    heading=T('リクエストを<br />完了できません', 'Unable to complete<br />your request'),
+    lead=T('Cloudflareのネットワーク内で、ドメイン設定・セキュリティ設定・オリジン接続に関する問題が発生しました。時間をおいて再度お試しください。', 'A problem occurred in the Cloudflare network related to domain configuration, security settings, or the origin connection. Please try again later.'),
+    notice=T('この状態が続く場合は、Ray IDを添えてサイト運営者へお問い合わせください。', 'If this continues, contact the site operator and include the Ray ID.'),
     slot='''        <section class="cf-panel" aria-labelledby="cf-detail-title">
-          <h2 id="cf-detail-title" class="cf-panel__title">Cloudflare diagnostic</h2>
+          <h2 id="cf-detail-title" class="cf-panel__title"><span data-i18n-ja>Cloudflare 診断情報</span><span data-i18n-en>Cloudflare diagnostic</span></h2>
           <div class="cf-content">::CLOUDFLARE_ERROR_1000S_BOX::</div>
         </section>''',
-    detail_html=details([("IP address", "::CLIENT_IP::", "非公開", ""), ray_row()]),
+    detail_html=details([(T("IPアドレス", "IP address"), "::CLIENT_IP::", "非公開", "Private", ""), ray_row()]),
     action_html=actions(),
     icon='server',
     accent='#c2617e',
@@ -730,18 +761,19 @@ write_page(
 
 write_page(
     '5xx-class_errors.html',
-    title_text='サーバーエラー - 5XX エラー',
+    title_ja='サーバーエラー - 5XX エラー',
+    title_en='Server error - 5XX error',
     vertical_label='500 CLASS / ORIGIN ERROR',
     status_code='5XX',
     status_label='Origin server error',
-    heading='サーバーで問題が<br />発生しました',
-    lead='オリジンサーバーがリクエストを処理できませんでした。一時的な負荷やメンテナンスの可能性があります。少し時間をおいてから再読み込みしてください。',
-    notice='繰り返し発生する場合は、発生時刻とRay IDを添えてご連絡ください。',
+    heading=T('サーバーで問題が<br />発生しました', 'The server<br />encountered a problem'),
+    lead=T('オリジンサーバーがリクエストを処理できませんでした。一時的な負荷やメンテナンスの可能性があります。少し時間をおいてから再読み込みしてください。', 'The origin server could not process the request. This may be temporary load or maintenance. Please wait a moment and reload.'),
+    notice=T('繰り返し発生する場合は、発生時刻とRay IDを添えてご連絡ください。', 'If it happens repeatedly, contact us with the time of the error and the Ray ID.'),
     slot='''        <section class="cf-panel" aria-labelledby="cf-detail-title">
-          <h2 id="cf-detail-title" class="cf-panel__title">Cloudflare diagnostic</h2>
+          <h2 id="cf-detail-title" class="cf-panel__title"><span data-i18n-ja>Cloudflare 診断情報</span><span data-i18n-en>Cloudflare diagnostic</span></h2>
           <div class="cf-content">::CLOUDFLARE_ERROR_500S_BOX::</div>
         </section>''',
-    detail_html=details([("IP address", "::CLIENT_IP::", "非公開", ""), ray_row()]),
+    detail_html=details([(T("IPアドレス", "IP address"), "::CLIENT_IP::", "非公開", "Private", ""), ray_row()]),
     action_html=actions(),
     icon='wrench',
     accent='#817487',
@@ -749,13 +781,14 @@ write_page(
 
 write_page(
     '429-rate-limit.html',
-    title_text='レート制限 - 429 Too Many Requests',
+    title_ja='レート制限 - 429 Too Many Requests',
+    title_en='Rate limited - 429 Too Many Requests',
     vertical_label='429 / RATE LIMIT',
     status_code='429',
     status_label='Too many requests',
-    heading='少し落ち着いてください',
-    lead='短時間に多くのリクエストが送信されたため、アクセスを一時的に制限しています。しばらく待ってから、もう一度お試しください。',
-    notice='自動更新や連続した再読み込みは行わず、数十秒〜数分待つと解除されることがあります。',
+    heading=T('少し落ち着いてください', 'Please slow down'),
+    lead=T('短時間に多くのリクエストが送信されたため、アクセスを一時的に制限しています。しばらく待ってから、もう一度お試しください。', 'Too many requests were sent in a short period, so access is temporarily limited. Please wait and try again.'),
+    notice=T('自動更新や連続した再読み込みは行わず、数十秒〜数分待つと解除されることがあります。', 'Avoid automatic refresh or repeated reloading. The limit may clear after a few seconds to a few minutes.'),
     detail_html=details(ip_geo_ray),
     action_html=actions(),
     icon='gauge',
@@ -764,14 +797,15 @@ write_page(
 
 write_page(
     'waf-blocked.html',
-    title_text='アクセスがブロックされました',
+    title_ja='アクセスがブロックされました',
+    title_en='Access blocked',
     vertical_label='403 / WAF BLOCK',
     status_code='403',
     status_label='WAF block',
-    heading='リクエストが<br />ブロックされました',
-    lead='セキュリティルールにより、このリクエストはブロックされました。通常の操作でもまれに発生することがあります。',
-    notice='ブロックされる操作を繰り返さず、必要な場合はRay IDを添えてサイト運営者へお問い合わせください。',
-    detail_html=details([("IP address", "::CLIENT_IP::", "非公開", ""), ray_row()]),
+    heading=T('リクエストが<br />ブロックされました', 'This request<br />was blocked'),
+    lead=T('セキュリティルールにより、このリクエストはブロックされました。通常の操作でもまれに発生することがあります。', 'This request was blocked by a security rule. It can occasionally happen during normal use.'),
+    notice=T('ブロックされる操作を繰り返さず、必要な場合はRay IDを添えてサイト運営者へお問い合わせください。', 'Do not repeat the blocked action. If needed, contact the site operator and include the Ray ID.'),
+    detail_html=details([(T("IPアドレス", "IP address"), "::CLIENT_IP::", "非公開", "Private", ""), ray_row()]),
     action_html=actions(),
     icon='shield',
     accent='#c45c66',
@@ -779,16 +813,17 @@ write_page(
 
 write_page(
     'country-blocked.html',
-    title_text='アクセスが制限されています - 国・地域ブロック',
+    title_ja='アクセスが制限されています - 国・地域ブロック',
+    title_en='Access restricted - IP or country block',
     vertical_label='403 / REGION BLOCK',
     status_code='403',
     status_label='IP or country block',
-    heading='この地域からは<br />アクセスできません',
-    lead='アクセス元のIPアドレスまたは地域に基づくルールにより、このサイトへの接続が制限されています。',
-    notice='VPNやモバイル回線など、別の接続経路では表示できる場合があります。',
+    heading=T('この地域からは<br />アクセスできません', 'Access is unavailable<br />from this region'),
+    lead=T('アクセス元のIPアドレスまたは地域に基づくルールにより、このサイトへの接続が制限されています。', 'Access to this site is restricted by rules based on the source IP address or region.'),
+    notice=T('VPNやモバイル回線など、別の接続経路では表示できる場合があります。', 'The site may be accessible from another connection route, such as a VPN or mobile network.'),
     detail_html=details([
-        ("IP address", "::CLIENT_IP::", "非公開", ""),
-        ("Location", "::GEO::", "非公開", ""),
+        (T("IPアドレス", "IP address"), "::CLIENT_IP::", "非公開", "Private", ""),
+        (T("地域", "Location"), "::GEO::", "非公開", "Private", ""),
         ray_row(),
     ]),
     action_html=actions(),
@@ -796,19 +831,20 @@ write_page(
     accent='#817487',
 )
 
-challenge_slot = '''        <section class="cf-panel" aria-label="セキュリティチェック">
-          <h2 class="cf-panel__title">Security check</h2>
+challenge_slot = '''        <section class="cf-panel" aria-labelledby="cf-challenge-title">
+          <h2 id="cf-challenge-title" class="cf-panel__title"><span data-i18n-ja>セキュリティチェック</span><span data-i18n-en>Security check</span></h2>
           <div class="widget-shell">::CF_WIDGET_BOX::</div>
         </section>'''
 
 write_page(
     'challenge.html',
-    title_text='接続の安全性を確認しています...',
+    title_ja='接続の安全性を確認しています...',
+    title_en='Checking the security of your connection...',
     vertical_label='CHALLENGE / SECURITY CHECK',
     status_code='CHECK',
     status_label='Managed challenge',
-    heading='接続を確認しています',
-    lead='安全な接続であることを確認しています。チェックは自動で進み、通常は数秒で完了します。このページを閉じずにお待ちください。',
+    heading=T('接続を確認しています', 'Checking your connection'),
+    lead=T('安全な接続であることを確認しています。チェックは自動で進み、通常は数秒で完了します。このページを閉じずにお待ちください。', 'We are verifying that your connection is secure. The check runs automatically and usually completes in a few seconds. Please keep this page open.'),
     slot=challenge_slot,
     detail_html=details([ray_row()]),
     action_html=actions(copy=True, home=False),
@@ -818,13 +854,14 @@ write_page(
 
 write_page(
     'under_attack_mode.html',
-    title_text='セキュリティチェックを実行中 - Under Attack Mode',
+    title_ja='セキュリティチェックを実行中 - Under Attack Mode',
+    title_en='Security check in progress - Under Attack Mode',
     vertical_label='UNDER ATTACK MODE / INTERSTITIAL',
     status_code='IUAM',
     status_label='Security interstitial',
-    heading='セキュリティチェックを<br />実行中',
-    lead='サイトが保護モードで動作しています。訪問者が正しく接続しているかを確認するため、簡単なチェックを行っています。',
-    notice='確認が完了すると、自動的にサイトへ接続されます。',
+    heading=T('セキュリティチェックを<br />実行中', 'Security check<br />in progress'),
+    lead=T('サイトが保護モードで動作しています。訪問者が正しく接続しているかを確認するため、簡単なチェックを行っています。', 'This site is running in protection mode. A short check confirms that your connection is legitimate.'),
+    notice=T('確認が完了すると、自動的にサイトへ接続されます。', 'When verification completes, you will be connected to the site automatically.'),
     slot=challenge_slot,
     detail_html=details([ray_row()]),
     action_html=actions(copy=True, home=False),
@@ -947,18 +984,28 @@ function generateMaintenanceHTML(config) {
     : '';
 
   return `<!doctype html>
-<html lang="ja">
+<html lang="ja" data-lang="ja" data-title-ja="メンテナンス中 | ${serviceName}" data-title-en="Maintenance in progress | ${serviceName}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23f57aa5' d='M32 6 58 32 32 58 6 32z'/%3E%3C/svg%3E">
     <title>メンテナンス中 | ${serviceName}</title>
+    <script>
+      (function () {
+        var lang = (navigator.language || "en").toLowerCase().slice(0, 2) === "ja" ? "ja" : "en";
+        var root = document.documentElement;
+        root.lang = lang;
+        root.setAttribute("data-lang", lang);
+        var title = root.getAttribute("data-title-" + lang);
+        if (title) document.title = title;
+      })();
+    </script>
     ${autoRefreshTag}
     <style>__CSS__</style>
   </head>
   <body>
-    <a class="skip-link" href="#main">メインコンテンツへスキップ</a>
+    <a class="skip-link" href="#main"><span data-i18n-ja>メインコンテンツへスキップ</span><span data-i18n-en>Skip to main content</span></a>
     <div class="ambient" aria-hidden="true">
       <div class="gear-ring"></div>
       <div class="gear-ring gear-ring--small"></div>
@@ -982,17 +1029,17 @@ function generateMaintenanceHTML(config) {
           <div class="card-content">
             <p class="status-line"><span class="status-code">503</span> Scheduled maintenance</p>
             <div class="icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg></div>
-            <h1 id="page-title">メンテナンス中です</h1>
-            <p class="lead">${serviceName} をより良くするための更新作業を行っています。ご不便をおかけしますが、完了まで今しばらくお待ちください。</p>
+            <h1 id="page-title"><span data-i18n-ja>メンテナンス中です</span><span data-i18n-en>Maintenance in progress</span></h1>
+            <p class="lead"><span data-i18n-ja>${serviceName} をより良くするための更新作業を行っています。ご不便をおかけしますが、完了まで今しばらくお待ちください。</span><span data-i18n-en>${serviceName} is undergoing maintenance to improve the service. Thank you for your patience while this work is completed.</span></p>
             <section class="maintenance-panel" aria-label="メンテナンス予定">
-              <p class="maintenance-period"><strong>Maintenance window</strong><span id="start-time"></span> 〜 <span id="end-time"></span></p>
+              <p class="maintenance-period"><strong><span data-i18n-ja>メンテナンス期間</span><span data-i18n-en>Maintenance window</span></strong><span id="start-time"></span> <span data-i18n-ja>〜</span><span data-i18n-en>to</span> <span id="end-time"></span></p>
               <div id="countdown-container">
-                <h2 class="countdown-title">サービス再開まで</h2>
+                <h2 class="countdown-title"><span data-i18n-ja>サービス再開まで</span><span data-i18n-en>Service resumes in</span></h2>
                 <div class="countdown" id="countdown">
-                  <div class="timer-box"><span id="days">00</span><span class="label">Days</span></div>
-                  <div class="timer-box"><span id="hours">00</span><span class="label">Hours</span></div>
-                  <div class="timer-box"><span id="minutes">00</span><span class="label">Mins</span></div>
-                  <div class="timer-box"><span id="seconds">00</span><span class="label">Secs</span></div>
+                  <div class="timer-box"><span id="days">00</span><span class="label"><span data-i18n-ja>日</span><span data-i18n-en>Days</span></span></div>
+                  <div class="timer-box"><span id="hours">00</span><span class="label"><span data-i18n-ja>時間</span><span data-i18n-en>Hours</span></span></div>
+                  <div class="timer-box"><span id="minutes">00</span><span class="label"><span data-i18n-ja>分</span><span data-i18n-en>Mins</span></span></div>
+                  <div class="timer-box"><span id="seconds">00</span><span class="label"><span data-i18n-ja>秒</span><span data-i18n-en>Secs</span></span></div>
                 </div>
               </div>
             </section>
@@ -1007,7 +1054,8 @@ function generateMaintenanceHTML(config) {
       (function () {
         var startTimeISO = '${startTimeISO}';
         var endTimeISO = '${endTimeISO}';
-        var formatter = new Intl.DateTimeFormat('ja-JP', {
+        var lang = document.documentElement.lang === 'ja' ? 'ja' : 'en';
+        var formatter = new Intl.DateTimeFormat(lang === 'ja' ? 'ja-JP' : 'en-US', {
           timeZone: 'Asia/Tokyo',
           year: 'numeric',
           month: '2-digit',
@@ -1039,7 +1087,7 @@ function generateMaintenanceHTML(config) {
           var distance = countDownDate - Date.now();
           if (distance < 0) {
             window.clearInterval(timer);
-            countdownContainer.innerHTML = '<p class="resume-message">サービスを再開しました。ページを再読み込みしてください。</p>';
+            countdownContainer.innerHTML = '<p class="resume-message">' + (lang === 'ja' ? 'サービスを再開しました。ページを再読み込みしてください。' : 'Service has resumed. Please reload this page.') + '</p>';
             return;
           }
           setValue('days', Math.floor(distance / 86400000));

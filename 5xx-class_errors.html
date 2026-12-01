@@ -1,5 +1,10 @@
 <!doctype html>
-<html lang="ja">
+<html
+  lang="ja"
+  data-lang="ja"
+  data-title-ja="サーバーエラー - 5XX エラー"
+  data-title-en="Server error - 5XX error"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,6 +14,19 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23f57aa5' d='M32 6 58 32 32 58 6 32z'/%3E%3C/svg%3E"
     />
     <title>サーバーエラー - 5XX エラー</title>
+    <script>
+      (function () {
+        var lang =
+          (navigator.language || "en").toLowerCase().slice(0, 2) === "ja"
+            ? "ja"
+            : "en";
+        var root = document.documentElement;
+        root.lang = lang;
+        root.setAttribute("data-lang", lang);
+        var title = root.getAttribute("data-title-" + lang);
+        if (title) document.title = title;
+      })();
+    </script>
     <style>
       :root {
         --surface: #f5f3f3;
@@ -591,6 +609,11 @@
         }
       }
 
+      html[data-lang="ja"] [data-i18n-en],
+      html[data-lang="en"] [data-i18n-ja] {
+        display: none !important;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -612,7 +635,10 @@
     </style>
   </head>
   <body>
-    <a class="skip-link" href="#main">メインコンテンツへスキップ</a>
+    <a class="skip-link" href="#main"
+      ><span data-i18n-ja>メインコンテンツへスキップ</span
+      ><span data-i18n-en>Skip to main content</span></a
+    >
     <div class="ambient" aria-hidden="true">
       <div class="gear-ring"></div>
       <div class="gear-ring gear-ring--small"></div>
@@ -670,35 +696,69 @@
                 />
               </svg>
             </div>
-            <h1 id="page-title">サーバーで問題が<br />発生しました</h1>
+            <h1 id="page-title">
+              <span data-i18n-ja>サーバーで問題が<br />発生しました</span
+              ><span data-i18n-en>The server<br />encountered a problem</span>
+            </h1>
             <p class="lead">
-              オリジンサーバーがリクエストを処理できませんでした。一時的な負荷やメンテナンスの可能性があります。少し時間をおいてから再読み込みしてください。
+              <span data-i18n-ja
+                >オリジンサーバーがリクエストを処理できませんでした。一時的な負荷やメンテナンスの可能性があります。少し時間をおいてから再読み込みしてください。</span
+              ><span data-i18n-en
+                >The origin server could not process the request. This may be
+                temporary load or maintenance. Please wait a moment and
+                reload.</span
+              >
             </p>
             <p class="notice">
-              繰り返し発生する場合は、発生時刻とRay IDを添えてご連絡ください。
+              <span data-i18n-ja
+                >繰り返し発生する場合は、発生時刻とRay
+                IDを添えてご連絡ください。</span
+              ><span data-i18n-en
+                >If it happens repeatedly, contact us with the time of the error
+                and the Ray ID.</span
+              >
             </p>
             <section class="cf-panel" aria-labelledby="cf-detail-title">
               <h2 id="cf-detail-title" class="cf-panel__title">
-                Cloudflare diagnostic
+                <span data-i18n-ja>Cloudflare 診断情報</span
+                ><span data-i18n-en>Cloudflare diagnostic</span>
               </h2>
               <div class="cf-content">::CLOUDFLARE_ERROR_500S_BOX::</div>
             </section>
             <dl class="details">
               <div class="detail-row">
-                <dt>IP address</dt>
-                <dd data-token-value data-fallback="非公開">::CLIENT_IP::</dd>
+                <dt>
+                  <span data-i18n-ja>IPアドレス</span
+                  ><span data-i18n-en>IP address</span>
+                </dt>
+                <dd
+                  data-token-value
+                  data-fallback-ja="非公開"
+                  data-fallback-en="Private"
+                >
+                  ::CLIENT_IP::
+                </dd>
               </div>
               <div class="detail-row">
                 <dt>Ray ID</dt>
-                <dd id="ray-id" data-token-value data-fallback="未取得">
+                <dd
+                  id="ray-id"
+                  data-token-value
+                  data-fallback-ja="未取得"
+                  data-fallback-en="Unavailable"
+                >
                   ::RAY_ID::
                 </dd>
               </div>
             </dl>
             <div class="actions">
               <button class="button" type="button" data-copy-ray>
-                Ray IDをコピー</button
-              ><a class="button" href="/">トップへ戻る</a>
+                <span data-i18n-ja>Ray IDをコピー</span
+                ><span data-i18n-en>Copy Ray ID</span></button
+              ><a class="button" href="/"
+                ><span data-i18n-ja>トップへ戻る</span
+                ><span data-i18n-en>Back to home</span></a
+              >
             </div>
             <p class="copy-status" data-copy-status aria-live="polite"></p>
             <footer class="footer">
@@ -713,14 +773,32 @@
 
     <script>
       (function () {
+        var lang = document.documentElement.lang === "ja" ? "ja" : "en";
+        var text = {
+          widget:
+            lang === "ja"
+              ? "Cloudflare の確認ウィジェットがここに表示されます"
+              : "The Cloudflare verification widget appears here.",
+          diagnostic:
+            lang === "ja"
+              ? "Cloudflare の診断情報がここに表示されます"
+              : "Cloudflare diagnostic information appears here.",
+          noRay:
+            lang === "ja"
+              ? "Ray ID を取得できませんでした"
+              : "Ray ID is unavailable.",
+          copied: lang === "ja" ? "Ray ID をコピーしました" : "Ray ID copied.",
+          copyFailed: lang === "ja" ? "コピーに失敗しました" : "Copy failed.",
+        };
+
         document
           .querySelectorAll(".widget-shell, .cf-content")
           .forEach(function (element) {
-            var text = element.textContent.trim();
-            if (text.slice(0, 2) === "::" && text.slice(-2) === "::") {
+            var value = element.textContent.trim();
+            if (value.slice(0, 2) === "::" && value.slice(-2) === "::") {
               var message = element.classList.contains("cf-content")
-                ? "Cloudflare の診断情報がここに表示されます"
-                : "Cloudflare の確認ウィジェットがここに表示されます";
+                ? text.diagnostic
+                : text.widget;
               element.innerHTML =
                 '<div class="widget-placeholder">' + message + "</div>";
             }
@@ -734,7 +812,10 @@
               element.textContent.indexOf("::") !== -1
             ) {
               element.textContent =
-                element.getAttribute("data-fallback") || "未取得";
+                element.getAttribute("data-fallback-" + lang) ||
+                element.getAttribute("data-fallback-en") ||
+                "Unavailable";
+              element.setAttribute("data-token-fallback", "true");
             }
           });
 
@@ -743,17 +824,17 @@
         var status = document.querySelector("[data-copy-status]");
         if (!rayElement || !copyButton) return;
 
-        function writeStatus(text) {
+        function writeStatus(message) {
           if (!status) return;
-          status.textContent = text;
+          status.textContent = message;
           window.setTimeout(function () {
             status.textContent = "";
           }, 2400);
         }
 
-        function fallbackCopy(text) {
+        function fallbackCopy(value) {
           var textarea = document.createElement("textarea");
-          textarea.value = text;
+          textarea.value = value;
           textarea.setAttribute("readonly", "");
           textarea.style.position = "fixed";
           textarea.style.opacity = "0";
@@ -771,29 +852,26 @@
 
         copyButton.addEventListener("click", function () {
           var rayId = rayElement.textContent.trim();
-          if (!rayId || rayId === "未取得") {
-            writeStatus("Ray ID を取得できませんでした");
+          if (
+            !rayId ||
+            rayElement.getAttribute("data-token-fallback") === "true"
+          ) {
+            writeStatus(text.noRay);
             return;
           }
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(rayId).then(
               function () {
-                writeStatus("Ray ID をコピーしました");
+                writeStatus(text.copied);
               },
               function () {
                 writeStatus(
-                  fallbackCopy(rayId)
-                    ? "Ray ID をコピーしました"
-                    : "コピーに失敗しました",
+                  fallbackCopy(rayId) ? text.copied : text.copyFailed,
                 );
               },
             );
           } else {
-            writeStatus(
-              fallbackCopy(rayId)
-                ? "Ray ID をコピーしました"
-                : "コピーに失敗しました",
-            );
+            writeStatus(fallbackCopy(rayId) ? text.copied : text.copyFailed);
           }
         });
       })();

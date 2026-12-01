@@ -41,13 +41,23 @@ function generateMaintenanceHTML(config) {
       : "";
 
   return `<!doctype html>
-<html lang="ja">
+<html lang="ja" data-lang="ja" data-title-ja="メンテナンス中 | ${serviceName}" data-title-en="Maintenance in progress | ${serviceName}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23f57aa5' d='M32 6 58 32 32 58 6 32z'/%3E%3C/svg%3E">
     <title>メンテナンス中 | ${serviceName}</title>
+    <script>
+      (function () {
+        var lang = (navigator.language || "en").toLowerCase().slice(0, 2) === "ja" ? "ja" : "en";
+        var root = document.documentElement;
+        root.lang = lang;
+        root.setAttribute("data-lang", lang);
+        var title = root.getAttribute("data-title-" + lang);
+        if (title) document.title = title;
+      })();
+    </script>
     ${autoRefreshTag}
     <style>
 :root {
@@ -535,6 +545,9 @@ a:focus-visible {
   .card-label { display: none; }
 }
 
+html[data-lang="ja"] [data-i18n-en],
+html[data-lang="en"] [data-i18n-ja] { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -619,7 +632,7 @@ a:focus-visible {
 </style>
   </head>
   <body>
-    <a class="skip-link" href="#main">メインコンテンツへスキップ</a>
+    <a class="skip-link" href="#main"><span data-i18n-ja>メインコンテンツへスキップ</span><span data-i18n-en>Skip to main content</span></a>
     <div class="ambient" aria-hidden="true">
       <div class="gear-ring"></div>
       <div class="gear-ring gear-ring--small"></div>
@@ -643,17 +656,17 @@ a:focus-visible {
           <div class="card-content">
             <p class="status-line"><span class="status-code">503</span> Scheduled maintenance</p>
             <div class="icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg></div>
-            <h1 id="page-title">メンテナンス中です</h1>
-            <p class="lead">${serviceName} をより良くするための更新作業を行っています。ご不便をおかけしますが、完了まで今しばらくお待ちください。</p>
+            <h1 id="page-title"><span data-i18n-ja>メンテナンス中です</span><span data-i18n-en>Maintenance in progress</span></h1>
+            <p class="lead"><span data-i18n-ja>${serviceName} をより良くするための更新作業を行っています。ご不便をおかけしますが、完了まで今しばらくお待ちください。</span><span data-i18n-en>${serviceName} is undergoing maintenance to improve the service. Thank you for your patience while this work is completed.</span></p>
             <section class="maintenance-panel" aria-label="メンテナンス予定">
-              <p class="maintenance-period"><strong>Maintenance window</strong><span id="start-time"></span> 〜 <span id="end-time"></span></p>
+              <p class="maintenance-period"><strong><span data-i18n-ja>メンテナンス期間</span><span data-i18n-en>Maintenance window</span></strong><span id="start-time"></span> <span data-i18n-ja>〜</span><span data-i18n-en>to</span> <span id="end-time"></span></p>
               <div id="countdown-container">
-                <h2 class="countdown-title">サービス再開まで</h2>
+                <h2 class="countdown-title"><span data-i18n-ja>サービス再開まで</span><span data-i18n-en>Service resumes in</span></h2>
                 <div class="countdown" id="countdown">
-                  <div class="timer-box"><span id="days">00</span><span class="label">Days</span></div>
-                  <div class="timer-box"><span id="hours">00</span><span class="label">Hours</span></div>
-                  <div class="timer-box"><span id="minutes">00</span><span class="label">Mins</span></div>
-                  <div class="timer-box"><span id="seconds">00</span><span class="label">Secs</span></div>
+                  <div class="timer-box"><span id="days">00</span><span class="label"><span data-i18n-ja>日</span><span data-i18n-en>Days</span></span></div>
+                  <div class="timer-box"><span id="hours">00</span><span class="label"><span data-i18n-ja>時間</span><span data-i18n-en>Hours</span></span></div>
+                  <div class="timer-box"><span id="minutes">00</span><span class="label"><span data-i18n-ja>分</span><span data-i18n-en>Mins</span></span></div>
+                  <div class="timer-box"><span id="seconds">00</span><span class="label"><span data-i18n-ja>秒</span><span data-i18n-en>Secs</span></span></div>
                 </div>
               </div>
             </section>
@@ -668,7 +681,8 @@ a:focus-visible {
       (function () {
         var startTimeISO = '${startTimeISO}';
         var endTimeISO = '${endTimeISO}';
-        var formatter = new Intl.DateTimeFormat('ja-JP', {
+        var lang = document.documentElement.lang === 'ja' ? 'ja' : 'en';
+        var formatter = new Intl.DateTimeFormat(lang === 'ja' ? 'ja-JP' : 'en-US', {
           timeZone: 'Asia/Tokyo',
           year: 'numeric',
           month: '2-digit',
@@ -700,7 +714,7 @@ a:focus-visible {
           var distance = countDownDate - Date.now();
           if (distance < 0) {
             window.clearInterval(timer);
-            countdownContainer.innerHTML = '<p class="resume-message">サービスを再開しました。ページを再読み込みしてください。</p>';
+            countdownContainer.innerHTML = '<p class="resume-message">' + (lang === 'ja' ? 'サービスを再開しました。ページを再読み込みしてください。' : 'Service has resumed. Please reload this page.') + '</p>';
             return;
           }
           setValue('days', Math.floor(distance / 86400000));
