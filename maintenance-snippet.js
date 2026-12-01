@@ -776,6 +776,7 @@ html[data-lang="en"] [data-i18n-ja] { display: none !important; }
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
+            timeZoneName: 'short',
           });
         }
 
