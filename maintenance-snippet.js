@@ -573,10 +573,12 @@ a:focus-visible {
 .cf-content :is(h1,h2,h3,p,ul,ol) { margin-top: 0; }
 .cf-content a { color: var(--fg-strong); color: var(--accent-ink); }
 .widget-shell {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
   min-height: 82px;
   padding: 14px;
+  overflow-x: auto;
   border: 1px dashed rgba(var(--accent-rgb), 0.38);
   background: rgba(255, 255, 255, 0.58);
 }
@@ -620,6 +622,11 @@ a:focus-visible {
   .detail-row { grid-template-columns: 1fr; gap: 3px; }
   .gear-ring { opacity: 0.42; }
   .card-label { display: none; }
+}
+
+@media (max-width: 480px) {
+  .cf-panel { padding: 12px 10px; }
+  .widget-shell { padding: 10px 8px; }
 }
 
 html[data-lang="ja"] [data-i18n-en],

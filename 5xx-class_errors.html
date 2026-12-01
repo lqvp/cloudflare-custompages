@@ -641,10 +641,12 @@
         color: var(--accent-ink);
       }
       .widget-shell {
-        display: grid;
-        place-items: center;
+        display: flex;
+        align-items: center;
+        justify-content: safe center;
         min-height: 82px;
         padding: 14px;
+        overflow-x: auto;
         border: 1px dashed rgba(var(--accent-rgb), 0.38);
         background: rgba(255, 255, 255, 0.58);
       }
@@ -708,6 +710,15 @@
         }
         .card-label {
           display: none;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .cf-panel {
+          padding: 12px 10px;
+        }
+        .widget-shell {
+          padding: 10px 8px;
         }
       }
 
